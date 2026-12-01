@@ -377,7 +377,7 @@ export function tick(ctx) {
   const persist = () => writeJson(turnsFile(c), turns);
   const quiet = fp === turns.worker.last_fingerprint && !turns.worker.consecutive_failures;
   // Woken only by the busy timer (jobs running, nothing new, no failure to retry): a short check-in turn.
-  const checkin = quiet && status.jobs.active.length > 0;
+  const checkin = cad.busy_turn !== 'full' && quiet && status.jobs.active.length > 0;
   if (w.due) {
     // Woken only by the idle timer (nothing running, nothing new): the next idle wake-up comes later.
     turns.worker.idle_streak = quiet && !activeJobs ? (turns.worker.idle_streak ?? 0) + 1 : 0;

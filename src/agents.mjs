@@ -9,14 +9,15 @@ export function agentCommand(role, rc, {worktree, campaignDir, reportFile, gitDi
   const readOnly = role !== 'worker'; // every role but the worker is read-only
   if (rc.agent === 'codex') {
     const args = ['exec', ...(rc.profile ? ['-p', rc.profile] : []), '--model', rc.model, '--ephemeral',
-      '--sandbox', readOnly ? 'read-only' : 'danger-full-access', '-c', 'approval_policy="never"', '-c', 'notify=[]',
+      '--sandbox', readOnly ? 'read-only' : 'danger-full-access', '-c', 'approval_policy="never"', '-c', 'notify=[]', ...(rc.web ? ['-c', 'web_search="live"'] : []),
       ...(rc.effort ? ['-c', `model_reasoning_effort="${rc.effort}"`] : []),
       '--cd', worktree, '--add-dir', campaignDir, '--json', '--output-last-message', reportFile, ...(rc.args ?? []), '-'];
     return {bin: rc.bin ?? 'codex', args};
   }
-  const tools = readOnly ? AUDITOR_TOOLS : WORKER_TOOLS;
+  const web = rc.web ? ',WebSearch,WebFetch' : '';
+  const tools = (readOnly ? AUDITOR_TOOLS : WORKER_TOOLS) + web;
   const args = ['--print', '--output-format', 'stream-json', '--verbose', '--no-session-persistence', '--model', rc.model,
-    ...(rc.effort ? ['--effort', rc.effort] : []), '--permission-mode', 'dontAsk', '--tools', tools, '--allowedTools', readOnly ? AUDITOR_ALLOWED : tools,
+    ...(rc.effort ? ['--effort', rc.effort] : []), '--permission-mode', 'dontAsk', '--tools', tools, '--allowedTools', readOnly ? AUDITOR_ALLOWED + web : tools,
     '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--add-dir', campaignDir, ...(gitDir ? ['--add-dir', gitDir] : []), ...(rc.args ?? [])];
   return {bin: rc.bin ?? 'claude', args};
 }

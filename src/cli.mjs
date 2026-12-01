@@ -21,7 +21,7 @@ const VERDICTS = ['accept', 'reject', 'needs-more'];
 
 const HELP = `arc — Autonomous Research Controller
 
-  arc init <id> --repo <path> [--dir <dir>]   new campaign from templates (in runs_root by default)
+  arc init <id> --repo <path> [--dir <dir>] [--research-profile mathematical]   new campaign from templates (in runs_root by default)
   arc start <campaign-dir> [--no-enable]   set up (dirs, worktree, unit) and start; idempotent
   arc status [<id>] [--json]                one campaign, or all
   arc steer <id> -m "text" | -f file [-t title]
@@ -39,7 +39,7 @@ const HELP = `arc — Autonomous Research Controller
 
 function parse(argv) {
   const pos = [], opt = {};
-  const valued = new Set(['-m', '-f', '-t', '--campaign', '--adopt', '--repo', '--dir', '--hash']);
+  const valued = new Set(['-m', '-f', '-t', '--campaign', '--adopt', '--repo', '--dir', '--hash', '--research-profile']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (valued.has(a)) opt[a.replace(/^-+/, '')] = argv[++i];
@@ -68,10 +68,13 @@ async function init(id, opt) {
   const dir = path.resolve(opt.dir ?? path.join(need(site.runs_root, 'runs_root in site.mjs (or pass --dir)'), id));
   if (fs.existsSync(path.join(dir, 'campaign.json'))) throw Error(`${dir} already holds a campaign`);
   const tpl = name => readText(path.join(HERE, '..', 'templates', name));
+  const profile = opt['research-profile'] ?? 'experimental';
+  if (!['experimental', 'mathematical'].includes(profile)) throw Error('unknown research profile');
   const config = {...JSON.parse(tpl('campaign.json')), id, repo, base_commit: git(repo, ['rev-parse', 'HEAD']).trim(), job_prefix: id.slice(0, 16).replace(/-+$/, '')};
+  if (profile === 'mathematical') { config.research_profile = profile; config.gpu_cap = 0; config.worker.web = true; config.auditor.web = true; }
   fs.mkdirSync(dir, {recursive: true, mode: 0o700});
   writeJson(path.join(dir, 'campaign.json'), config);
-  for (const f of ['brief.md', 'steering.md']) writeAtomic(path.join(dir, f), tpl(f));
+  for (const f of ['brief.md', 'steering.md']) writeAtomic(path.join(dir, f), tpl(profile === 'mathematical' && f === 'brief.md' ? 'mathematical-brief.md' : f));
   console.log(`created ${dir}\nnext: edit campaign.json (models, GPU cap, deadline) and brief.md, then: arc start ${dir}`);
   return 0;
 }

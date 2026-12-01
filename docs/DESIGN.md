@@ -358,3 +358,12 @@ inventory is the guard); importing legacy campaigns.
 
 `npm test` runs the controller against an in-memory fake Slurm, real git in temporary repositories and a stub agent: no
 jobs, no tokens. Checks against real Slurm and real systemd are run by hand, with approval.
+
+## 14. Research profiles
+
+`research_profile` defaults to `experimental`; `mathematical` selects the protocols in `prompts/mathematical/`.
+The controller, request lifecycle and ownership rules are shared. Mathematical defaults use full turns every two
+minutes with a constant idle interval; explicit cadence overrides win. `cadence.busy_turn` is `checkin` or `full`.
+No job submission is required to make progress. Roles may opt into built-in literature tools with `web: true`;
+Claude gets WebSearch/WebFetch and Codex uses live search. This grants no additional write or scheduler authority.
+`arc init --research-profile mathematical` creates a CPU-only template and brief; it does not start a campaign.
