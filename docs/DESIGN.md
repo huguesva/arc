@@ -367,3 +367,20 @@ minutes with a constant idle interval; explicit cadence overrides win. `cadence.
 No job submission is required to make progress. Roles may opt into built-in literature tools with `web: true`;
 Claude gets WebSearch/WebFetch and Codex uses live search. This grants no additional write or scheduler authority.
 `arc init --research-profile mathematical` creates a CPU-only template and brief; it does not start a campaign.
+
+## 15. Versioned mathematical knowledge
+
+Mathematical profiles read `worktree/knowledge/claims/C<number>.json` independently of findings.md. The schema lives
+in `validateKnowledge` (`src/knowledge.mjs`). Statements, assumptions, research status, source commits, proof files,
+references and dependency revisions are explicit. `arc claims --json` reports both the record revision and derived
+review hash. A dependency pins the record revision. Review hashes also bind transitive dependencies, source content
+and validated evidence receipts. Missing, cyclic, refuted or changed dependencies invalidate applicability; they do
+not erase history or prohibit research. Open premises remain explicit conditional assumptions, not established facts.
+
+Only regular files from the pinned commit are proof inputs. Completed request evidence must match execution.json's
+job and file hashes; directories and symlinks do not qualify. The controller stores self-contained immutable proof
+snapshots under state/knowledge/<hash>.json before auditing. Auditor verdicts bind to those revisions; missing verdicts
+remain due. Research status is a worker assertion, review is an independent opinion, and formal checking is separate.
+Use Git to preserve manifest history and append-only notes for failed strategies. Import another campaign's results
+by copying the needed proof sources and records into this repository, assigning unambiguous local ids and recording
+origin revisions in ext; never let multiple campaigns write the same knowledge directory.

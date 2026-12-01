@@ -28,7 +28,7 @@ const HELP = `arc — Autonomous Research Controller
   arc pause|resume <id> [submissions|worker|auditor]
   arc priority <id> <request> <n>
   arc withdraw <id> <request> -m "reason"   queued: dropped; submitted (pending or running): cancelled
-  arc claims <id>
+  arc claims <id> [--json]
   arc review <id> <claim> accept|reject|needs-more --hash <h> -m "note"   (h as shown by arc claims)
   arc reconcile <id> <request> --adopt <job> | --abandon
   arc restart <id>
@@ -250,10 +250,11 @@ export async function main(argv) {
     }
     case 'claims': {
       const states = claimStates(campaign(pos[0]));
+      if (opt.json) { console.log(JSON.stringify(states, null, 2)); return 0; }
       const order = ['stale', 'audited', 'new', 'reviewed:needs-more', 'reviewed:reject', 'reviewed:accept', 'superseded'];
       states.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
       for (const cl of states) console.log(`${cl.id.padEnd(5)} [${cl.state}] ${cl.hash.slice(0, 8)}  ${cl.title}${cl.audit ? `\n      audit: ${cl.audit.verdict}${cl.audit.detail ? ` — ${cl.audit.detail}` : ''}` : ''}${cl.review ? `\n      you: ${cl.review.verdict}${cl.review.note ? ` — ${cl.review.note}` : ''}` : ''}`);
-      if (!states.length) console.log('no claims in findings.md yet');
+      if (!states.length) console.log('no claims yet (mathematical records: worktree/knowledge/claims; experimental: findings.md)');
       return 0;
     }
     case 'review': {
@@ -262,7 +263,8 @@ export async function main(argv) {
       const verdict = need(pos[2], 'verdict');
       if (!VERDICTS.includes(verdict)) throw Error(`verdict must be one of ${VERDICTS.join(', ')}`);
       const cl = claimStates(c).find(x => x.id === id && !x.superseded);
-      if (!cl) throw Error(`no current claim ${id} in findings.md`);
+      if (!cl) throw Error(`no current claim ${id}`);
+      if (cl.issues?.length && verdict === 'accept') throw Error(`cannot accept invalid evidence: ${cl.issues.join('; ')}`);
       const shown = need(opt.hash, '--hash <h> (the hash shown by arc claims, so the verdict binds to the text you read)');
       if (!cl.hash.startsWith(shown)) throw Error(`${id} changed since you read it (now ${cl.hash.slice(0, 8)}); run arc claims again`);
       appendJsonl(c.paths.reviews, {claim: id, verdict, note: opt.m ?? '', hash: cl.hash, at: isoNow(), by: os.userInfo().username});

@@ -2,6 +2,7 @@
 // Audits and reviews count only while the claim's text hash is unchanged.
 import {sha256, readText, readJsonl, readJson} from './fsutil.mjs';
 import path from 'node:path';
+import {loadKnowledge} from './knowledge.mjs';
 
 const CLAIM_HEADING = /^###\s+(C\d+)\s*(?:[—–:-]\s*)?(.*)$/;
 
@@ -41,16 +42,18 @@ export function latestReviews(file) {
 // Derived state per claim, newest work first for the human.
 export function claimStates(campaign) {
   const {paths} = campaign;
-  const claims = parseClaims(readText(paths.findings, ''));
+  const claims = campaign.config.research_profile === 'mathematical' ? loadKnowledge(campaign) : parseClaims(readText(paths.findings, ''));
   const audits = readJson(path.join(paths.state, 'claims.json'), {audits: {}}).audits ?? {};
   const reviews = latestReviews(paths.reviews);
   const seen = new Set();
   return claims.map(c => {
     const duplicate = seen.has(c.id); seen.add(c.id);
-    const audit = audits[c.id]?.hash === c.hash ? audits[c.id] : null;
+    const invalid = !!c.issues?.length;
+    const audit = !invalid && audits[c.id]?.hash === c.hash ? audits[c.id] : null;
     const review = reviews[c.id];
     let state;
     if (c.superseded) state = 'superseded';
+    else if (invalid) state = 'stale';
     else if (review && review.hash === c.hash) state = `reviewed:${review.verdict}`;
     else if (review) state = 'stale';
     else if (audit) state = 'audited';

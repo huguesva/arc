@@ -129,6 +129,7 @@ export function digest(c, role, {status, records, claims, rs, runIds = []}) {
   if (role === 'worker') {
     if (claims.length) out.push('## Claim review state', ...claims.map(cl => `- ${cl.id} [${cl.state}]` +
       (cl.audit ? ` audit: ${cl.audit.verdict}${cl.audit.detail ? ` (${cl.audit.detail})` : ''}` : '') +
+      (cl.issues?.length ? ` issues: ${cl.issues.join('; ')}` : '') +
       (cl.review ? ` human: ${cl.review.verdict}${cl.review.note ? ` (${cl.review.note})` : ''}` : '')));
     out.push(`## findings.md (${lines} lines${lines > FINDINGS_SOFT_LINES ? `; over ${FINDINGS_SOFT_LINES}: consolidate it this turn` : ''})`, findings || '(empty)');
     const aud = readText(auditorLatest(c), '').trim();
@@ -246,7 +247,9 @@ export function harvest(c, role, {turns, now, systemd, log}) {
     writeAtomic(path.join(c.paths.turns, `${role}-latest.md`), report);
     if (role === 'auditor') {
       recordAudit(c, rs, a, report, now);
-      rs.audited_hashes = Object.values(a.claim_hashes ?? {});
+      rs.audited_hashes = c.config.research_profile === 'mathematical'
+        ? Object.keys(parseVerdicts(report)).filter(id => a.claim_hashes?.[id]).map(id => a.claim_hashes[id])
+        : Object.values(a.claim_hashes ?? {});
       rs.checked_runs = [...new Set([...(rs.checked_runs ?? []), ...(a.run_ids ?? [])])];
     }
   } else {

@@ -26,6 +26,8 @@ export function buildStatus({c, records, obs, turns, claims, now, phase, control
   if (findingsLines > FINDINGS_SOFT_LINES) alert('findings_long', `findings.md has ${findingsLines} lines; the worker is asked to consolidate`);
   const blocked = (readText(c.paths.blocked, '') || '').trim();
   if (blocked) alert('blocked', `worker reports a blocker: ${blocked.split('\n')[0].slice(0, 200)}`);
+  const invalidKnowledge = claims.filter(cl => cl.issues?.length);
+  if (invalidKnowledge.length) alert('knowledge_invalid', 'mathematical records have stale dependencies, invalid schemas or missing/changed evidence; inspect arc claims --json', invalidKnowledge.map(cl => cl.id));
   const dupes = [...new Set(claims.filter(cl => cl.duplicate).map(cl => cl.id))];
   if (dupes.length) alert('duplicate_claim_id', 'claim ids appear more than once in findings.md', dupes);
 
