@@ -61,7 +61,7 @@ point in its lab notebook (`notes.md`), the point is closed unless the evidence 
 `execution.json` lists the hash each expected output had when the job ended. `state/requests/<request>.json` holds the
 controller's record. Use `git show`, `git diff` and `git log` in the worktree for code.
 
-## Output: exactly this shape
+## Output
 
 ```
 C1: supported — <one line of evidence>
@@ -82,4 +82,4 @@ Suggestion: <one fix for an issue above>
 ```
 
 Write one verdict line per audited claim, using its id. Leave out the suggestion line when you have none. Nothing else
-is needed.
+is needed, except optional check-request blocks when the Check execution section enables them.

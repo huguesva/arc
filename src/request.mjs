@@ -11,8 +11,9 @@ export const FIELDS = {
   verification: {required: false, check: v => typeof v === 'boolean', doc: 'true to run the coordinator-pinned Lean checker after the script; list verification.json and verification.log in expected_outputs'},
   id: {required: true, check: v => REQUEST_ID_RE.test(v ?? ''), doc: 'unique id, `[a-z][a-z0-9-]*`, equal to the file name; never reused'},
   kind: {required: true, check: nonEmpty, doc: 'e.g. training, evaluation, diagnostic, smoke'},
-  source_commit: {required: true, check: v => /^[0-9a-f]{40}$/.test(v ?? ''), doc: 'full 40-character commit; only committed code runs'},
-  script: {required: true, check: relPath, doc: 'bash script path relative to the repository root, committed in source_commit'},
+  source_commit: {required: true, check: v => /^[0-9a-f]{40}$/.test(v ?? ''), doc: 'full 40-character commit for the archived repository source'},
+  script: {required: false, check: relPath, doc: 'bash script path committed in source_commit; provide exactly one of script or script_text'},
+  script_text: {required: false, check: nonEmpty, doc: 'inline bash script, frozen and hashed with the request; runs in the isolated source snapshot, never the live worktree'},
   gpus: {required: true, check: intAtLeast(0), doc: 'integer GPUs (0 for CPU-only)'},
   cpus: {required: true, check: intAtLeast(1), doc: 'integer CPUs per task'},
   mem_gb: {required: true, check: intAtLeast(1), doc: 'integer memory in GB'},
@@ -41,6 +42,7 @@ export function validateRequest(r, {fileId} = {}) {
     if (!f.check(r[k])) errors.push(`invalid ${k}: ${f.doc}`);
   }
   if (r.verification && (!Array.isArray(r.expected_outputs) || !['verification.json', 'verification.log'].every(p => r.expected_outputs.includes(p)))) errors.push('verification requires verification.json and verification.log outputs');
+  if ((r.script !== undefined) === (r.script_text !== undefined)) errors.push('provide exactly one of script or script_text');
   if (fileId !== undefined && r.id !== fileId) errors.push(`id "${r.id}" must equal the file name "${fileId}.json"`);
   if (Array.isArray(r.after) && r.after.includes(r.id)) errors.push('a request cannot depend on itself');
   return errors;
@@ -51,10 +53,13 @@ export const FORBIDDEN = ['sbatch', 'salloc', 'scancel', 'scontrol'];
 // Checks that need the repository. Returns error strings; git timeouts throw (transient).
 export function validateInRepo(r, repo, extraForbidden = []) {
   if (!commitExists(repo, r.source_commit)) return [`source_commit ${r.source_commit} does not exist in ${repo}`];
-  const entry = treeEntry(repo, r.source_commit, r.script);
-  if (!entry) return [`script ${r.script} is not committed in ${r.source_commit}`];
-  if (entry.type !== 'blob' || !['100644', '100755'].includes(entry.mode)) return [`script ${r.script} must be a regular file (not a symlink or directory)`];
-  const body = git(repo, ['show', `${r.source_commit}:${r.script}`]);
+  let body = r.script_text;
+  if (body === undefined) {
+    const entry = treeEntry(repo, r.source_commit, r.script);
+    if (!entry) return [`script ${r.script} is not committed in ${r.source_commit}`];
+    if (entry.type !== 'blob' || !['100644', '100755'].includes(entry.mode)) return [`script ${r.script} must be a regular file (not a symlink or directory)`];
+    body = git(repo, ['show', `${r.source_commit}:${r.script}`]);
+  }
   const names = [...FORBIDDEN, ...extraForbidden];
   const found = names.filter(n => new RegExp(`\\b${n}\\b`).test(body));
   return found.length ? [`script mentions ${found.join(', ')}; jobs may not submit or cancel scheduler jobs`] : [];

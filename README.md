@@ -7,7 +7,7 @@ agent runs the experiments; plain code keeps it honest.
 |---|---|
 | **Worker** (Codex or Claude) | Edits code in its own git worktree, commits, and requests experiments from the controller by writing immutable JSON request files. Valid requests that fit the GPU budget run without human approval. It can stop its own experiments. |
 | **Controller** (Node, no AI) | The only thing that submits or cancels jobs. It checks the budget, freezes the exact commit, submits held, records provenance, releases, follows each job, and wakes the worker when there is news. |
-| **Auditor** (optional, read-only) | Checks the worker's claims, code changes and finished runs against raw evidence, including metric gaming. |
+| **Auditor** (optional, read-only) | Checks the worker's claims, code changes and finished runs against raw evidence, including metric gaming; can optionally request independent checks through the controller. |
 | **You**, the coordinator | Set the goal, budget and deadline, steer with dated notes, and accept or reject each claim. An assistant session can operate the campaign for you through `arc` commands. |
 
 One campaign is one directory. One engine serves every project; campaigns contain no code. Local cluster policy lives in

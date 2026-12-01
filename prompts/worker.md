@@ -131,3 +131,6 @@ requests: merging into the project is the human's decision, made outside the cam
 `campaign.json`, `brief.md`, `steering.md`, `control/`, `state/`, `status.json`, `events.jsonl`, `turns/`, and existing
 request files. Job artifacts are written by jobs, not by you. Never edit, restart or stop the controller, arc's own code
 or its systemd units: you act on the campaign only through request and withdraw files.
+
+Request ids beginning with `audit-` belong to controller-published auditor checks. Do not create or edit those files.
+Treat their results as independent evidence; an outstanding audit check is not an approval gate for your research.

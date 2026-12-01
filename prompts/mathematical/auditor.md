@@ -16,7 +16,8 @@ proof review and machine verification. Do not accept a result merely because ano
 Review only the supplied immutable revisions, not a newer working copy. Keep unresolved proof objections visible;
 a reply does not close them unless it resolves the issue. Raise concrete material issues with citations, not stylistic
 preferences. Do not repeat resolved issues without new evidence. You may recommend a specific check to resolve a gap;
-you cannot execute jobs or write requests. If access or evidence is missing, say can't tell.
+the Check execution section below states whether you can request it through your report. Never execute jobs or write
+request files directly. If access or evidence is missing, say can't tell.
 
 Write one line per claim, using the existing protocol:
 

@@ -126,3 +126,39 @@ test('requested replay and external checks fail closed and preserve diagnostics'
     assert.match(fs.readFileSync(path.join(fixture.out,'verification.log'),'utf8'),/required verifier unavailable/);
   }
 });
+
+test('real Lean: auditor-authored probe compiles in its snapshot and pinned verification remains independent', live, () => {
+  const {c, r} = setup();
+  const {script, ...base} = r;
+  const audit = {...base, id: 'audit-0001-1', script_text: `set -euo pipefail
+lake build +Proofs > "$ARC_RUN_DIR/probe.log" 2>&1
+cat > AuditorProbe.lean <<'LEAN'
+import Proofs
+example (d : Int) : squaredDiscrepancy d d = 0 := selfDiscrepancy d
+#print axioms selfDiscrepancy
+LEAN
+lake env lean AuditorProbe.lean >> "$ARC_RUN_DIR/probe.log" 2>&1
+`, expected_outputs: ['probe.log', 'verification.json', 'verification.log']};
+  const frozen = freeze({campaign: c, record: {request: audit, sha256: sha256(JSON.stringify(audit))}, route: {args: []}});
+  const result = run(frozen);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(frozen.out, 'verification.json'))).result, 'passed');
+  assert.match(fs.readFileSync(path.join(frozen.out, 'probe.log'), 'utf8'), /selfDiscrepancy/);
+  assert.equal(fs.existsSync(path.join(c.paths.worktree, 'AuditorProbe.lean')), false);
+});
+
+test('real Lean: an inline audit script cannot repair sorry in the archive checked by the pinned verifier', live, () => {
+  const {c, r} = setup('import Definitions\ntheorem selfDiscrepancy (d : Int) : squaredDiscrepancy d d = 0 := by sorry\n');
+  const {script, ...base} = r;
+  const audit = {...base, id: 'audit-0001-1', script_text: `cat > Proofs.lean <<'LEAN'
+import Definitions
+theorem selfDiscrepancy (d : Int) : squaredDiscrepancy d d = 0 := by simp [squaredDiscrepancy]
+LEAN
+`};
+  const frozen = freeze({campaign: c, record: {request: audit, sha256: sha256(JSON.stringify(audit))}, route: {args: []}});
+  const result = run(frozen);
+  assert.notEqual(result.status, 0);
+  const receipt = JSON.parse(fs.readFileSync(path.join(frozen.out, 'verification.json')));
+  assert.equal(receipt.result, 'failed');
+  assert.match(receipt.error, /sorryAx/);
+});

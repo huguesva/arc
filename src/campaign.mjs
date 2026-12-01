@@ -27,7 +27,7 @@ export function paths(dir) {
 
 function checkRole(name, rc, errors, {auditor = false} = {}) {
   if (!rc || typeof rc !== 'object') return errors.push(`${name} must be an object`);
-  const allowed = ['agent', 'model', 'bin', 'profile', 'effort', 'args', 'env', 'web', ...(auditor ? ['every_min'] : ['checkin'])];
+  const allowed = ['agent', 'model', 'bin', 'profile', 'effort', 'args', 'env', 'web', ...(auditor ? ['every_min', 'requests'] : ['checkin'])];
   for (const k of Object.keys(rc)) if (!allowed.includes(k)) errors.push(`${name}.${k} is not a known field`);
   if (!AGENTS.includes(rc.agent)) errors.push(`${name}.agent must be one of ${AGENTS.join(', ')}`);
   if (typeof rc.model !== 'string' || !rc.model) errors.push(`${name}.model is required (exact model id)`);
@@ -35,6 +35,7 @@ function checkRole(name, rc, errors, {auditor = false} = {}) {
   if (rc.args !== undefined && (!Array.isArray(rc.args) || rc.args.some(a => typeof a !== 'string'))) errors.push(`${name}.args must be an array of strings`);
   if (rc.env !== undefined && (typeof rc.env !== 'object' || Object.values(rc.env).some(v => typeof v !== 'string'))) errors.push(`${name}.env must map names to strings`);
   if (rc.web !== undefined && typeof rc.web !== 'boolean') errors.push(`${name}.web must be a boolean`);
+  if (auditor && rc.requests !== undefined && typeof rc.requests !== 'boolean') errors.push(`${name}.requests must be a boolean`);
   if (rc.checkin !== undefined) {
     if (typeof rc.checkin !== 'object' || rc.checkin === null) errors.push(`${name}.checkin must be an object`);
     else for (const [k, v] of Object.entries(rc.checkin)) {

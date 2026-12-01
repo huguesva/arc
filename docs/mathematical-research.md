@@ -116,3 +116,18 @@ allocation while awaiting model responses. Those are optional future optimizatio
 unless ARC_TEST_LEAN=1. With the pinned Lean release on PATH, run `ARC_TEST_LEAN=1 npm test` on an allocated CPU node
 on Slurm hosts (or directly on a local machine). GitHub CI separately runs the real Lean integration suite. No test
 starts a research campaign or calls an LLM provider.
+
+## Auditor checks
+
+Set `auditor.requests: true` to let a read-only auditor propose checks in its report. No adapter permissions change.
+The controller assigns request ids and schedules the checks under the existing campaign budget and deadline.
+See [the example report](../examples/mathematical/auditor-report.md).
+Use a fenced `arc-request` JSON object with the ordinary request fields, omitting `id`. Set `gpus: 0` for Lean.
+Choose either a committed `script` or an inline `script_text`; the latter is frozen, hashed and executed inside
+the job's source extraction. It can write a small Lean probe there and save diagnostics under `$ARC_RUN_DIR`.
+
+For a pinned theorem check, set `verification: true`, `script_text: "true"` (or preparation commands), and include
+`verification.json` and `verification.log` in expected_outputs. The checker uses the coordinator's unchanged policy
+and fresh archived source. A probe that edits its private copy does not change that formal target.
+Publication receipts are in `turns/auditor-NNNN.requests.json`; results and failures return in a subsequent audit.
+See [DESIGN.md §8](DESIGN.md#8-agent-protocols) for ownership and restart semantics.

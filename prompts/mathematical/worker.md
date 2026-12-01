@@ -85,3 +85,6 @@ claim. Cite the checked modules in proof_paths at the same source_commit. Inspec
 requires matching receipts, not a word you write. It does not establish novelty or statement fidelity. Do not change
 trusted definitions or the policy to make a proof pass. Record possible policy problems for the coordinator and keep
 working on feasible independent claims. Conditional proofs must expose all premises.
+
+Request ids beginning with `audit-` belong to controller-published auditor checks. Do not create or edit those files.
+Treat their results as independent evidence; an outstanding audit check is not an approval gate for your research.
