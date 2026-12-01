@@ -44,7 +44,9 @@ correspondence between prose and formal definitions. Open premises remain condit
 are proved. Missing auditor verdicts stay in the review queue. An unresolved objection is not closed by disagreement.
 
 Keep definitions, counterexamples, failed strategies, citations and computational observations as records when useful.
-Keep the full proof in files and the concise current answer in findings.md. Removing a summary entry does not remove
+Keep proofs and structured knowledge in the Git worktree. The concise current answer (findings.md), notebook
+(notes.md) and blocker report (blocked.md) live in the campaign root, outside Git; Campaign facts provides their exact
+paths. Committed worktree copies are not substitutes for these controller-visible files. Removing a summary entry does not remove
 a claim. Do not delete failed attempts from notes or artifacts. To share results, copy the selected proof closure
 and records into another campaign's repository, remap local claim ids, and record original commit/revision/provenance
 in ext. The imported claim needs review in its new context; do not copy an acceptance flag. There is no shared writer,
