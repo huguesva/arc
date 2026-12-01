@@ -337,7 +337,8 @@ binds to text the human did not read; once the worker edits a claim, its review 
   arc version. Prompt changes need nothing, since prompts are read every turn.
 - **Stop.** `arc stop` writes STOP, stops the unit and the turn units, cancels jobs only with `--cancel-jobs`, then
   checks that no unit or lock holder remains and reports what is left in Slurm.
-- **Finish.** After the deadline, once no job or turn is active and the worker has seen the latest news, the controller
+- **Finish.** After the deadline, once no job or turn is active, the worker has seen the latest news and no unpaused auditor review is due
+  or waiting for its cadence, the controller
   marks the campaign `finished` and exits.
 
 ## 12. Guarantees and non-goals

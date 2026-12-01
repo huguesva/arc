@@ -393,6 +393,7 @@ export function tick(ctx) {
     launch(c, 'worker', {turns, now, site: ctx.site, systemd: ctx.systemd, fingerprint: fp, log: ctx.log, persist, kind: checkin ? 'checkin' : 'full',
       prompt: checkin ? composeCheckinPrompt(c, {status}) : composePrompt(c, 'worker', {site: ctx.site, status, records, claims, rs: turns.worker})});
   }
+  let pendingAudit = false;
   if (c.config.auditor) {
     // Claim texts and completed runs the auditor already answered (successfully) are not re-sent, even if no verdict parsed.
     const aud = turns.auditor;
@@ -400,6 +401,8 @@ export function tick(ctx) {
     const unaudited = claims.some(cl => !cl.superseded && !cl.audit && !cl.duplicate && !answered.has(cl.hash));
     const runIds = runsToCheck(records, aud);
     const a = isDue({rs: aud, now, every: {changed: c.config.auditor.every_min ?? 60}, changed: unaudited || runIds.length > 0 || !!aud.request_feedback?.length, activeJobs, closed: true, paused: flags.pauseAuditor});
+    // Drain outstanding reviews after the submission deadline, even while waiting for auditor cadence.
+    pendingAudit = a.next_due_at !== null;
     aud.next_due_at = a.next_due_at;
     if (a.due) launch(c, 'auditor', {turns, now, site: ctx.site, systemd: ctx.systemd, fingerprint: null, log: ctx.log, persist,
       claimHashes: Object.fromEntries(claims.filter(cl => !cl.duplicate).map(cl => [cl.id, cl.hash])), runIds,
@@ -407,7 +410,7 @@ export function tick(ctx) {
   }
   writeJson(turnsFile(c), turns);
 
-  const finished = closed && !activeJobs && !turns.worker.active && !turns.auditor.active && fp === turns.worker.last_fingerprint;
+  const finished = closed && !activeJobs && !pendingAudit && !turns.worker.active && !turns.auditor.active && fp === turns.worker.last_fingerprint;
   if (finished) phase = 'finished';
   const final = buildStatus({c, records, obs, turns, claims, now, phase, controller: ctx.controller});
   writeJson(c.paths.status, final);

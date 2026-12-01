@@ -163,3 +163,33 @@ test('malformed proposal feedback wakes a new audit without another claim or com
   ctx.now += 1000; tick(ctx);
   assert.deepEqual(loadTurns(c).auditor.request_feedback, []);
 });
+
+test('deadline drains unread audit results after cadence instead of finishing before their review', () => {
+  const {c, commit} = setup();
+  fs.unlinkSync(path.join(c.paths.control, 'PAUSE_WORKER'));
+  c.config.auditor.every_min = 30;
+  fs.writeFileSync(path.join(c.dir, 'stub-report-auditor'), 'Material issues: none');
+  publishAuditRequests(c, 'auditor-0001', block(proposal(commit)));
+  const ctx = context(c);
+  tick(ctx);
+  ctx.now += 1000; tick(ctx);
+  const turns = loadTurns(c);
+  turns.auditor.last_started_at = ctx.now; // a recent audit means the next result must wait for cadence
+  writeJson(path.join(c.paths.state, 'turns.json'), turns);
+  ctx.slurm.set(record(c, 'audit-0001-1').job_id, 'COMPLETED');
+  ctx.now += 121000;
+  c.config.deadline = new Date(ctx.now - 1).toISOString();
+  tick(ctx); // worker reads the completed-job news; auditor not due yet
+  ctx.now += 1000;
+  assert.equal(tick(ctx).finished, false, 'unread audit result must keep the controller alive');
+  assert.equal(loadTurns(c).auditor.active, null);
+  ctx.now += 30 * 60000;
+  tick(ctx);
+  assert.ok(loadTurns(c).auditor.active, 'the auditor still gets its turn after the deadline');
+  ctx.now += 1000; tick(ctx);
+  assert.ok(loadTurns(c).auditor.checked_runs.includes('audit-0001-1'));
+  assert.equal(ctx.slurm.jobs.size, 1, 'draining reviews did not submit another job');
+  ctx.now += 121000; tick(ctx);
+  ctx.now += 1000;
+  assert.equal(tick(ctx).finished, true, 'campaign finishes once both roles have consumed the results');
+});
