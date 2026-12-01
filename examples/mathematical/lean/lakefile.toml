@@ -1,0 +1,9 @@
+name = "arcProofs"
+version = "0.1.0"
+defaultTargets = ["Proofs"]
+
+[[lean_lib]]
+name = "Definitions"
+
+[[lean_lib]]
+name = "Proofs"

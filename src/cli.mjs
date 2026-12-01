@@ -8,6 +8,7 @@ import {readJson, readText, writeJson, writeAtomic, appendJsonl, isoNow} from '.
 import {loadCampaign, loadSite, resolveCampaignDir, registryLink, registeredIds, configDir} from './campaign.mjs';
 import {validateRequest, validateInRepo} from './request.mjs';
 import {commitExists, git, gitStatus} from './git.mjs';
+import {verificationPlan} from './verification.mjs';
 import {claimStates} from './claims.mjs';
 import {runController, loadRecords, isLive} from './controller.mjs';
 import {runTurn, unitGlob} from './turns.mjs';
@@ -201,6 +202,7 @@ async function checkRequest(file, opt) {
     const c = loadCampaign(dir);
     const site = await loadSite().catch(() => null);
     errors = validateInRepo(r, c.config.repo, site?.forbidden(r) ?? []);
+    if (!errors.length && r.verification) { try { verificationPlan(c,r); } catch (err) { errors.push(err.message); } }
     if (!errors.length && site) { try { site.validate(r); } catch (err) { errors = [`cluster rules: ${err.message}`]; } }
   }
   console.log(errors.length ? errors.map(e => `- ${e}`).join('\n') : `OK${dir ? '' : ' (schema only; pass --campaign to check the commit and script)'}`);
@@ -253,7 +255,7 @@ export async function main(argv) {
       if (opt.json) { console.log(JSON.stringify(states, null, 2)); return 0; }
       const order = ['stale', 'audited', 'new', 'reviewed:needs-more', 'reviewed:reject', 'reviewed:accept', 'superseded'];
       states.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
-      for (const cl of states) console.log(`${cl.id.padEnd(5)} [${cl.state}] ${cl.hash.slice(0, 8)}  ${cl.title}${cl.audit ? `\n      audit: ${cl.audit.verdict}${cl.audit.detail ? ` — ${cl.audit.detail}` : ''}` : ''}${cl.review ? `\n      you: ${cl.review.verdict}${cl.review.note ? ` — ${cl.review.note}` : ''}` : ''}`);
+      for (const cl of states) console.log(`${cl.id.padEnd(5)} [${cl.state}] ${cl.hash.slice(0, 8)}  ${cl.title}${cl.verification ? ` [${cl.verification.status}]` : ''}${cl.audit ? `\n      audit: ${cl.audit.verdict}${cl.audit.detail ? ` — ${cl.audit.detail}` : ''}` : ''}${cl.review ? `\n      you: ${cl.review.verdict}${cl.review.note ? ` — ${cl.review.note}` : ''}` : ''}`);
       if (!states.length) console.log('no claims yet (mathematical records: worktree/knowledge/claims; experimental: findings.md)');
       return 0;
     }

@@ -1,0 +1,11 @@
+{
+  "id": "gw-mathematics",
+  "research_profile": "mathematical",
+  "repo": "/path/to/gw-research",
+  "base_commit": "0000000000000000000000000000000000000000",
+  "gpu_cap": 0,
+  "deadline": "none",
+  "worker": {"agent": "codex", "model": "MODEL_ID", "effort": "high", "web": true},
+  "auditor": {"agent": "claude", "model": "MODEL_ID", "effort": "high", "web": true, "every_min": 30},
+  "verification": {"commit": "0000000000000000000000000000000000000000", "policy": "examples/mathematical/lean-policy.json"}
+}

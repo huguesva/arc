@@ -384,3 +384,14 @@ remain due. Research status is a worker assertion, review is an independent opin
 Use Git to preserve manifest history and append-only notes for failed strategies. Import another campaign's results
 by copying the needed proof sources and records into this repository, assigning unambiguous local ids and recording
 origin revisions in ext; never let multiple campaigns write the same knowledge directory.
+
+## 16. Pinned formal checking
+
+`verification: {commit, policy}` pins a coordinator-owned Lean policy in the research repo. A request with
+`verification: true` uses the same execution lifecycle and adds a frozen checker and policy to its artifacts. After
+the request script, the checker builds fresh archived source, checks pinned target types and transitive axiom
+allowances, optionally runs kernel replay/an external checker, and writes explicit verification receipts. The claim
+links these through evidence and ext.lean. `lean-checked` binds the exact source, declarations, policy, checker and
+intact execution outputs; it is distinct from research status and review. Neither novelty nor informal/formal
+statement correspondence is inferred. See [mathematical-research.md](mathematical-research.md) for schema, examples,
+trust assumptions, dependency caching and tested boundaries. CPU routing remains site policy.

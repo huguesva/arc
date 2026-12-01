@@ -47,7 +47,7 @@ function checkRole(name, rc, errors, {auditor = false} = {}) {
 
 export function validateConfig(c) {
   const errors = [];
-  const known = ['research_profile', 'id', 'repo', 'base_commit', 'gpu_cap', 'deadline', 'job_prefix', 'job_env', 'evaluator', 'worker', 'auditor', 'advisor', 'cadence', 'ledger_md', 'study_spool'];
+  const known = ['verification', 'research_profile', 'id', 'repo', 'base_commit', 'gpu_cap', 'deadline', 'job_prefix', 'job_env', 'evaluator', 'worker', 'auditor', 'advisor', 'cadence', 'ledger_md', 'study_spool'];
   for (const k of Object.keys(c)) if (!known.includes(k)) errors.push(`${k} is not a known field`);
   if (c.research_profile !== undefined && !['experimental', 'mathematical'].includes(c.research_profile)) errors.push('research_profile must be experimental or mathematical');
   if (!ID_RE.test(c.id ?? '')) errors.push('id must match ' + ID_RE);
@@ -57,6 +57,7 @@ export function validateConfig(c) {
   if (c.deadline !== 'none' && !Number.isFinite(Date.parse(c.deadline ?? ''))) errors.push('deadline must be an ISO time or "none"');
   if (c.job_prefix !== undefined && !/^[a-z][a-z0-9-]{0,15}$/.test(c.job_prefix)) errors.push('job_prefix must be short lowercase');
   if (c.job_env !== undefined && (typeof c.job_env !== 'object' || Object.entries(c.job_env).some(([k, v]) => !/^[A-Z_][A-Z0-9_]*$/.test(k) || typeof v !== 'string'))) errors.push('job_env must map UPPER_CASE names to strings');
+  if (c.verification !== undefined && (!c.verification || !HEX40.test(c.verification.commit ?? '') || typeof c.verification.policy !== 'string' || !c.verification.policy || path.isAbsolute(c.verification.policy) || c.verification.policy.split('/').some(p => !p || p === '..' || p === '.') || Object.keys(c.verification).some(k => !['commit', 'policy'].includes(k)))) errors.push('verification requires a full commit and relative policy file');
   if (c.evaluator !== undefined) {
     const e = c.evaluator;
     if (!HEX40.test(e?.commit ?? '')) errors.push('evaluator.commit must be a full commit');

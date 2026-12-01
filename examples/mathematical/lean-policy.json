@@ -1,0 +1,8 @@
+{
+  "schema": "arc.lean-policy/1",
+  "project": "examples/mathematical/lean",
+  "toolchain": "leanprover/lean4:v4.24.0",
+  "targets": [{"module": "Proofs", "declaration": "selfDiscrepancy", "type": "∀ d : Int, squaredDiscrepancy d d = 0"}],
+  "protected_paths": ["Definitions.lean"],
+  "replay": false
+}

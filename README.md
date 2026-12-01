@@ -18,3 +18,6 @@ One campaign is one directory. One engine serves every project; campaigns contai
 - [Coordinator skill](skills/arc-coordinator/SKILL.md): for an assistant session operating a campaign
 
 Requirements: Node ≥ 20, git, Slurm, user systemd. No npm dependencies. Tests: `npm test`.
+
+Mathematical research: see [the guide](docs/mathematical-research.md) and [GW-oriented examples](examples/mathematical/).
+The mathematical profile supports sustained reasoning, versioned claims and pinned Lean checks through CPU requests.

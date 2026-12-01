@@ -67,3 +67,17 @@ superseded/refuted to retire them, never reuse their ids. Reference the exact re
 only completed jobs with matching output receipts count as intact evidence. Failed checks remain in notes and
 artifacts rather than being cited as successful evidence. findings.md summarizes these records; removing a summary
 entry does not remove the record. The controller snapshots exact revisions for the auditor.
+
+## Formal checks
+
+Use verification: true only when campaign facts identify a pinned verification policy. Include verification.json and
+verification.log in expected_outputs. The controller freezes and runs its own checker after your script; it checks a
+fresh extraction of the committed source, so preparation-script edits cannot supply the checked proof. Read the
+actual diagnostics, repair the proof, commit and request another check. A failed check is useful feedback, not a
+refutation of the target. You may freely explore other goals using ordinary requests, but label them accurately.
+
+To link a passed check, add the receipt to evidence and ext.lean: {request: <id>, declarations: [<Lean names>]} to the
+claim. Cite the checked modules in proof_paths at the same source_commit. Inspect arc claims --json: lean-checked
+requires matching receipts, not a word you write. It does not establish novelty or statement fidelity. Do not change
+trusted definitions or the policy to make a proof pass. Record possible policy problems for the coordinator and keep
+working on feasible independent claims. Conditional proofs must expose all premises.

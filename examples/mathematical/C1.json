@@ -1,0 +1,14 @@
+{
+  "schema": "arc.claim/1",
+  "id": "C1",
+  "title": "Self-discrepancy vanishes",
+  "kind": "lemma",
+  "statement": "For every integer d, squaredDiscrepancy d d = 0, where squaredDiscrepancy a b = (a-b)*(a-b).",
+  "assumptions": [],
+  "status": "candidate",
+  "source_commit": "0000000000000000000000000000000000000000",
+  "proof_paths": ["examples/mathematical/lean/Definitions.lean", "examples/mathematical/lean/Proofs.lean"],
+  "dependencies": [],
+  "evidence": [{"request": "check-self-discrepancy", "path": "verification.json"}],
+  "ext": {"lean": {"request": "check-self-discrepancy", "declarations": ["selfDiscrepancy"]}}
+}
