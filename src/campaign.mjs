@@ -27,13 +27,14 @@ export function paths(dir) {
 
 function checkRole(name, rc, errors, {auditor = false} = {}) {
   if (!rc || typeof rc !== 'object') return errors.push(`${name} must be an object`);
-  const allowed = ['agent', 'model', 'bin', 'profile', 'effort', 'args', 'env', ...(auditor ? ['every_min'] : ['checkin'])];
+  const allowed = ['agent', 'model', 'bin', 'profile', 'effort', 'args', 'env', 'web', ...(auditor ? ['every_min'] : ['checkin'])];
   for (const k of Object.keys(rc)) if (!allowed.includes(k)) errors.push(`${name}.${k} is not a known field`);
   if (!AGENTS.includes(rc.agent)) errors.push(`${name}.agent must be one of ${AGENTS.join(', ')}`);
   if (typeof rc.model !== 'string' || !rc.model) errors.push(`${name}.model is required (exact model id)`);
   for (const k of ['bin', 'profile', 'effort']) if (rc[k] !== undefined && typeof rc[k] !== 'string') errors.push(`${name}.${k} must be a string`);
   if (rc.args !== undefined && (!Array.isArray(rc.args) || rc.args.some(a => typeof a !== 'string'))) errors.push(`${name}.args must be an array of strings`);
   if (rc.env !== undefined && (typeof rc.env !== 'object' || Object.values(rc.env).some(v => typeof v !== 'string'))) errors.push(`${name}.env must map names to strings`);
+  if (rc.web !== undefined && typeof rc.web !== 'boolean') errors.push(`${name}.web must be a boolean`);
   if (rc.checkin !== undefined) {
     if (typeof rc.checkin !== 'object' || rc.checkin === null) errors.push(`${name}.checkin must be an object`);
     else for (const [k, v] of Object.entries(rc.checkin)) {
@@ -46,8 +47,9 @@ function checkRole(name, rc, errors, {auditor = false} = {}) {
 
 export function validateConfig(c) {
   const errors = [];
-  const known = ['id', 'repo', 'base_commit', 'gpu_cap', 'deadline', 'job_prefix', 'job_env', 'evaluator', 'worker', 'auditor', 'advisor', 'cadence', 'ledger_md', 'study_spool'];
+  const known = ['research_profile', 'id', 'repo', 'base_commit', 'gpu_cap', 'deadline', 'job_prefix', 'job_env', 'evaluator', 'worker', 'auditor', 'advisor', 'cadence', 'ledger_md', 'study_spool'];
   for (const k of Object.keys(c)) if (!known.includes(k)) errors.push(`${k} is not a known field`);
+  if (c.research_profile !== undefined && !['experimental', 'mathematical'].includes(c.research_profile)) errors.push('research_profile must be experimental or mathematical');
   if (!ID_RE.test(c.id ?? '')) errors.push('id must match ' + ID_RE);
   if (typeof c.repo !== 'string' || !path.isAbsolute(c.repo)) errors.push('repo must be an absolute path');
   if (!HEX40.test(c.base_commit ?? '')) errors.push('base_commit must be a full 40-character commit');
@@ -67,6 +69,7 @@ export function validateConfig(c) {
   if (c[audKey] !== undefined && c[audKey] !== null) checkRole(audKey, c[audKey], errors, {auditor: true});
   if (c.cadence !== undefined) {
     for (const [k, v] of Object.entries(c.cadence)) {
+      if (k === 'busy_turn') { if (!['checkin', 'full'].includes(v)) errors.push('cadence.busy_turn must be checkin or full'); continue; }
       if (!['changed_min', 'idle_min', 'idle_max_min', 'busy_min'].includes(k)) errors.push(`cadence.${k} is not a known field`);
       else if (!Number.isInteger(v) || v < 0) errors.push(`cadence.${k} must be a non-negative integer`);
     }
@@ -82,9 +85,11 @@ export function loadCampaign(dir) {
   if (!config) throw Error(`No campaign.json in ${dir}`);
   const errors = validateConfig(config);
   if (errors.length) throw Error(`Invalid campaign.json:\n- ${errors.join('\n- ')}`);
-  const cadence = {changed_min: 2, idle_min: 20, idle_max_min: 240, busy_min: 60, ...config.cadence};
+  const research_profile = config.research_profile ?? 'experimental';
+  const cadence = {changed_min: 2, idle_min: 20, idle_max_min: 240, busy_min: 60, busy_turn: 'checkin',
+    ...(research_profile === 'mathematical' ? {idle_min: 2, idle_max_min: 2, busy_min: 2, busy_turn: 'full'} : {}), ...config.cadence};
   const {advisor, ...rest} = config;
-  return {dir, paths: p, config: {job_prefix: config.id, job_env: {}, ...rest, auditor: config.auditor ?? advisor ?? null, cadence}};
+  return {dir, paths: p, config: {research_profile, job_prefix: config.id, job_env: {}, ...rest, auditor: config.auditor ?? advisor ?? null, cadence}};
 }
 
 export const registryLink = id => path.join(configDir(), 'campaigns', id);

@@ -150,10 +150,12 @@ export function digest(c, role, {status, records, claims, rs, runIds = []}) {
 
 export function composePrompt(c, role, {site, status, records, claims, rs, runIds}) {
   const {config, paths} = c;
-  const protocol = readText(path.join(HERE, '..', 'prompts', `${role}.md`), '');
+  const protocol = readText(path.join(HERE, '..', 'prompts', ...(config.research_profile === 'mathematical' ? ['mathematical'] : []), `${role}.md`), '');
   const facts = [
     '## Campaign facts',
     `- Campaign: ${config.id}; directory ${paths.dir}`,
+    `- Research profile: ${config.research_profile ?? 'experimental'}`,
+    `- Literature tools: ${config[role]?.web ? 'web search enabled; retrieve and check original sources' : 'no built-in web tools enabled; use supplied sources or explicitly configured tooling, and report missing access'}`,
     `- Worktree (branch arc/${config.id}): ${paths.worktree}`,
     `- Requests directory: ${paths.requests}; withdrawals: ${paths.withdraw}`,
     `- GPU budget: ${config.gpu_cap} simultaneous GPUs (queued, held and running jobs all count)`,
