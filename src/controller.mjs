@@ -399,7 +399,7 @@ export function tick(ctx) {
     const answered = new Set(aud.audited_hashes ?? []);
     const unaudited = claims.some(cl => !cl.superseded && !cl.audit && !cl.duplicate && !answered.has(cl.hash));
     const runIds = runsToCheck(records, aud);
-    const a = isDue({rs: aud, now, every: {changed: c.config.auditor.every_min ?? 60}, changed: unaudited || runIds.length > 0, activeJobs, closed: true, paused: flags.pauseAuditor});
+    const a = isDue({rs: aud, now, every: {changed: c.config.auditor.every_min ?? 60}, changed: unaudited || runIds.length > 0 || !!aud.request_feedback?.length, activeJobs, closed: true, paused: flags.pauseAuditor});
     aud.next_due_at = a.next_due_at;
     if (a.due) launch(c, 'auditor', {turns, now, site: ctx.site, systemd: ctx.systemd, fingerprint: null, log: ctx.log, persist,
       claimHashes: Object.fromEntries(claims.filter(cl => !cl.duplicate).map(cl => [cl.id, cl.hash])), runIds,

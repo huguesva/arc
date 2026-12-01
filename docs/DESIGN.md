@@ -15,13 +15,14 @@ Setting up and running a campaign: [quickstart.md](quickstart.md). Why each choi
 | Role | What it is | Does | Runs |
 |---|---|---|---|
 | **Worker** | Coding agent (Codex or Claude) with full access to its worktree | Edits and commits code, files and withdraws requests, reads results, keeps `findings.md` | One turn at a time, when the controller wakes it |
-| **Auditor** (optional) | Second model, read-only | Checks claims, code diffs and finished runs against raw evidence (§8) | On new claims or completed runs, at most every `auditor.every_min` |
+| **Auditor** (optional) | Second model, read-only | Checks evidence (§8); optionally proposes check jobs in its report | On new claims or completed runs, at most every `auditor.every_min` |
 | **Controller** | Node process, no AI | Validates, budgets, freezes source, submits, cancels, reconciles, schedules turns, writes status | systemd user service, one tick every 30 s |
 | **Coordinator** | The human | Writes the brief, sets budget and deadline, steers, reviews claims, starts and stops | Whenever they look |
 | **Assistant** (optional) | Interactive agent session working for the coordinator, using `skills/arc-coordinator` | Reads everything; acts through `arc` commands within the authority the skill grants | Only while the coordinator is in the session |
 
 Only the controller calls the scheduler. Agents act on a campaign through files: the worker through `requests/` and
-`withdraw/`, the auditor not at all. No agent touches the controller, arc's code or its systemd units.
+`withdraw/`; with `auditor.requests: true`, the auditor proposes requests in its report and the controller publishes
+them (§8). No agent touches the controller, arc's code or its systemd units.
 
 ## 2. Principles
 
@@ -52,7 +53,7 @@ Only the controller calls the scheduler. Agents act on a campaign through files:
   campaign.json brief.md steering.md  coordinator
   control/                            coordinator, through the CLI: STOP, PAUSE_{SUBMISSIONS,WORKER,AUDITOR},
                                       priority.json, reviews.jsonl, reconcile/<request>.json (applied once, renamed)
-  requests/<id>.json                  worker, create-only
+  requests/<id>.json                  worker, create-only; audit-* files are controller-published from auditor reports
   withdraw/<id>                       worker or arc withdraw; the content is the reason
   findings.md notes.md blocked.md     worker
   worktree/                           worker: git worktree on branch arc/<id>
@@ -73,7 +74,8 @@ Only the controller calls the scheduler. Agents act on a campaign through files:
   `deadline`: an ISO time or the literal `"none"`, so it is always a conscious choice.
 - A role (`worker`, `auditor`) names an `agent` (`codex` or `claude`) and an exact `model`; a turn that reports a
   different model fails. Optional: `bin` (a wrapper script), `profile`, `effort`, `args`, `env`; the worker's `checkin`
-  (cheaper settings for check-ins); the auditor's `every_min`. `advisor` is accepted as the auditor's old name.
+  (cheaper settings for check-ins); the auditor's `every_min` and opt-in `requests` boolean (default false).
+  `advisor` is accepted as the auditor's old name.
 - Optional: `job_prefix`, `job_env` (exported in the job under `set -u`, so write `${VAR:-}` for unset variables),
   `evaluator` (§6), `cadence` (§7), `ledger_md`, `study_spool`.
 
@@ -96,15 +98,18 @@ rejects a route that sets them.
 
 ## 5. Requests
 
-A request is one file, `requests/<id>.json`, asking for one job: what to run (`source_commit`, `script`), on what
+A request is one file, `requests/<id>.json`, asking for one job: what to run (`source_commit`, exactly one of
+`script` or `script_text`), on what
 (`gpus`, `cpus`, `mem_gb`, `minutes`, optional `partition`), why (`hypothesis`, `baseline`, `evaluation`,
 `data_provenance`, `config_description`, `seed`), what it produces (`expected_outputs`) and in what order (`after`,
 `priority`, `supersedes`), plus free-form `ext`. The exact rules live in the `FIELDS` table in `src/request.mjs`, which
 generates both the validator and the schema in the worker's prompt; `arc check-request` runs the same checks.
 
 - The file name is the id; ids are never reused; unknown fields are rejected.
-- The script must be a regular file committed in `source_commit`, and may not mention `sbatch`, `salloc`, `scancel`,
-  `scontrol` or the site's `forbidden` names.
+- `script` is a regular file committed in `source_commit`; alternatively `script_text` is Bash saved as
+  `artifacts/<id>/request-script.sh`, hashed in provenance and checked before execution. Both forms may not mention
+  `sbatch`, `salloc`, `scancel`, `scontrol` or the site's `forbidden` names. Inline scripts run in the same per-job
+  source extraction; the repository revision and the request together specify the code that runs.
 - **Immutable.** On first sight the controller snapshots the request and its hash. Later edits are ignored and raise
   `request_mutated`; a retry or change is a new id.
 
@@ -254,6 +259,25 @@ change a claim or the next decision count, and none is repeated without new evid
 would change the current answer or its next decision, and otherwise declines in one line in `notes.md`. The audit flag
 rate in `status.json` is the calibration signal: near 100% means nagging, near 0% over many audits may mean
 rubber-stamping.
+
+### Auditor-requested checks
+
+With `auditor.requests: true`, a successful auditor report may contain fenced `arc-request` JSON blocks using the
+request schema without an id. Harvest publishes immutable requests with deterministic ids `audit-NNNN-K` (turn and
+block position), plus originating turn and report hash in `ext.arc_audit`. That namespace is controller-owned; workers
+must not use it. Publication receipts/errors live in `turns/auditor-NNNN.requests.json`. A restart repeats publication
+idempotently and conflicting ids are never overwritten. Invalid JSON/schema produces feedback for the next audit;
+repository, policy and site validation use the normal request scanner. Failed agent turns publish nothing.
+
+These requests use the existing admission, freeze, resource budget, pause, deadline, cancellation, provenance and
+receipt lifecycle. They add no approval stage and no research limits. Terminal audit requests (including failed,
+rejected or dropped ones) wake the auditor at its usual cadence. The auditor reviews the result against the current
+claim revision; completion never implies a verdict. The worker still owns research choices and the human verdicts.
+
+Adapters stay read-only: proposed scripts execute only as controller-submitted jobs. A probe may create temporary
+Lean files inside its extracted source, never the worker worktree. Pinned verification separately rebuilds the
+original archive (§16); probe output alone cannot confer `lean-checked` status. This shares the same Unix-user trust model
+as other jobs, not an OS isolation boundary. Behavioural rules remain in `prompts/audit-requests.md`.
 
 ## 9. Claims and review
 

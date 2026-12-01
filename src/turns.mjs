@@ -9,6 +9,7 @@ import {parseVerdicts, parseClaims} from './claims.mjs';
 import {schemaText} from './request.mjs';
 import {loadCampaign} from './campaign.mjs';
 import {git} from './git.mjs';
+import {isAuditRequest, publishAuditRequests} from './audit-requests.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ARC_BIN = path.join(HERE, '..', 'bin', 'arc');
@@ -97,7 +98,8 @@ function evidenceLines(c, claims, records, memo) {
 // Completed runs the auditor has not checked yet, oldest first, a bounded batch per turn.
 export function runsToCheck(records, rs) {
   const checked = new Set(rs.checked_runs ?? []);
-  return records.filter(r => r.status === 'finished' && r.slurm_state === 'COMPLETED' && !checked.has(r.id))
+  return records.filter(r => !checked.has(r.id) && ((r.status === 'finished' && r.slurm_state === 'COMPLETED') ||
+    (isAuditRequest(r) && ['finished', 'rejected', 'dropped'].includes(r.status))))
     .sort((a, b) => (a.finished_at ?? '').localeCompare(b.finished_at ?? '') || a.id.localeCompare(b.id)).slice(0, RUNS_PER_AUDIT).map(r => r.id);
 }
 
@@ -107,7 +109,7 @@ function runLines(c, runIds, records, memo) {
     const r = records.find(x => x.id === id);
     const q = r.request;
     const dir = path.join(c.paths.artifacts, id);
-    return `- \`${id}\` (${q.kind}, ${q.gpus} GPUs, seed ${q.seed}): job ${r.job_id} ${r.slurm_state}, ${r.elapsed_s ?? '?'} s, commit ${q.source_commit} (vs base: ${diffStat(c, memo, q.source_commit)}), evaluator ${r.evaluator_status ?? 'not pinned'}; log ${path.join(dir, `slurm-${r.job_id}.log`)}; artifacts ${dir}. Hypothesis: ${q.hypothesis.slice(0, 300)}`;
+    return `- \`${id}\` (${q.kind}, ${q.gpus} GPUs, seed ${q.seed}): ${r.status === 'finished' ? '' : r.status + ', '}job ${r.job_id ?? '-'} ${r.slurm_state ?? ''}, ${r.elapsed_s ?? '?'} s, commit ${q.source_commit} (vs base: ${diffStat(c, memo, q.source_commit)}), evaluator ${r.evaluator_status ?? 'not pinned'}; log ${r.job_id ? path.join(dir, `slurm-${r.job_id}.log`) : 'no job'}; artifacts ${dir}. Hypothesis: ${q.hypothesis.slice(0, 300)}${r.reason ? `; reason: ${r.reason}` : ''}${isAuditRequest(r) ? `; requested by ${q.ext.arc_audit.turn}` : ''}`;
   });
 }
 
@@ -136,6 +138,7 @@ export function digest(c, role, {status, records, claims, rs, runIds = []}) {
     const aud = readText(auditorLatest(c), '').trim();
     if (aud) out.push('## Latest auditor report (nonbinding)', aud.slice(0, 12000));
   } else {
+    if (rs.request_feedback?.length) out.push('## Audit request publication errors (use a corrected block in this report)', JSON.stringify(rs.request_feedback));
     const memo = new Map();
     const toAudit = claims.filter(cl => !cl.superseded && !cl.audit);
     out.push(`## Claims to audit (${toAudit.length})`, toAudit.length ? toAudit.map(cl => cl.text).join('\n\n') : 'None changed since your last audit.');
@@ -175,6 +178,9 @@ export function composePrompt(c, role, {site, status, records, claims, rs, runId
   return [
     protocol.trim(),
     role === 'worker' ? `## Request schema\n\n${schemaText()}` : '',
+    role === 'auditor' ? (config.auditor?.requests
+      ? `${readText(path.join(HERE, '..', 'prompts', 'audit-requests.md'), '').trim()}\n\n${schemaText()}`
+      : '## Check execution\nAuditor requests are disabled. Recommend a check in your report; do not execute jobs or write request files.') : '',
     site.prompt ? `## Cluster rules\n\n${site.prompt.trim()}` : '',
     facts.join('\n'),
     `## Brief\n\n${readText(paths.brief, '(missing brief.md)').trim()}`,
@@ -240,6 +246,9 @@ export function harvest(c, role, {turns, now, systemd, log}) {
     log('turn_failed', {role, turn: name, error: rs.last_error});
     return;
   }
+  // Publish before advancing turn state. A storage failure leaves the turn harvestable on the next tick.
+  const receipts = role === 'auditor' && exit.ok
+    ? publishAuditRequests(c, name, readText(path.join(c.paths.turns, `${name}.md`), '')) : [];
   rs.active = null;
   rs.last_finished_at = now;
   rs.totals.turns += 1;
@@ -251,6 +260,8 @@ export function harvest(c, role, {turns, now, systemd, log}) {
     const report = readText(path.join(c.paths.turns, `${name}.md`), '');
     writeAtomic(path.join(c.paths.turns, `${role}-latest.md`), report);
     if (role === 'auditor') {
+      rs.request_feedback = receipts.filter(r => r.error);
+      if (receipts.length) log('audit_requests', {turn: name, receipts});
       recordAudit(c, rs, a, report, now);
       rs.audited_hashes = c.config.research_profile === 'mathematical'
         ? Object.keys(parseVerdicts(report)).filter(id => a.claim_hashes?.[id]).map(id => a.claim_hashes[id])

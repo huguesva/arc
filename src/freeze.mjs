@@ -73,7 +73,7 @@ if [ ! -d "$ARC_SOURCE" ]; then
   mv "$tmp" "$ARC_SOURCE"
 fi
 cd "$ARC_SOURCE"
-bash ${shellQuote(request.script)}
+${request.script_text !== undefined ? `printf '%s  %s\\n' ${shellQuote(sha256(request.script_text))} ${shellQuote(path.join(out, 'request-script.sh'))} | sha256sum --check --status\nbash ${shellQuote(path.join(out, 'request-script.sh'))}` : `bash ${shellQuote(request.script)}`}
 ${verification ? `printf '%s  %s\\n' ${shellQuote(verification.checker_sha256)} ${shellQuote(path.join(out, 'verify.mjs'))} ${shellQuote(verification.plan_sha256)} ${shellQuote(path.join(out, 'verification-plan.json'))} | sha256sum --check --status\n${shellQuote(process.execPath)} ${shellQuote(path.join(out, 'verify.mjs'))} ${shellQuote(path.join(out, 'verification-plan.json'))} ${shellQuote(out)}` : ''}
 `;
 }
@@ -91,7 +91,8 @@ export function freeze({campaign, record, route, forbidden = [], siteFile = null
   const tar = path.join(out, 'source.tar');
   git(config.repo, ['archive', '--format=tar', `--output=${tar}.tmp`, request.source_commit]);
   fs.renameSync(`${tar}.tmp`, tar);
-  const script = git(config.repo, ['show', `${request.source_commit}:${request.script}`]);
+  const script = request.script_text ?? git(config.repo, ['show', `${request.source_commit}:${request.script}`]);
+  if (request.script_text !== undefined) writeAtomic(path.join(out, 'request-script.sh'), script);
   let ignored = '';
   if (fs.existsSync(paths.worktree)) ignored = gitStatus(paths.worktree, ['status', '--porcelain', '--untracked-files=all']).stdout;
 
