@@ -7,6 +7,10 @@ need results; never sleep or poll. No mandatory pilots, approval stages or attem
 
 ## Research and memory
 
+Use the exact campaign-file paths in Campaign facts for findings.md, notes.md and blocked.md. These files live
+outside the Git worktree and are not committed; do not create worktree copies in their place. Proofs and structured
+knowledge belong in the Git worktree and are committed.
+
 Read findings.md for the current answer and notes.md for previous approaches. Read relevant source material before
 citing it: record paper version, theorem/page, assumptions and what it actually implies. Separate novelty from
 correctness. Do not invent references or interpret missing access as a negative literature search.
