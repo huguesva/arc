@@ -63,7 +63,10 @@ export function inspectEvidence(c, e) {
     const full = evidenceFile(root, e.path);
     const hash = sha256(fs.readFileSync(full));
     if (hash !== output.sha256) throw Error('output changed after execution');
-    return {request: e.request, path: e.path, sha256: hash, valid: true};
+    const provenance = fs.existsSync(path.join(root,'provenance.json')) ? sha256(fs.readFileSync(evidenceFile(root,'provenance.json'))) : null;
+    const plan = e.path === 'verification.json' && fs.existsSync(path.join(root,'verification-plan.json'))
+      ? sha256(fs.readFileSync(evidenceFile(root,'verification-plan.json'))) : null;
+    return {request: e.request, path: e.path, sha256: hash, provenance_sha256: provenance, plan_sha256: plan, valid: true};
   } catch (err) { return {...e, valid: false, error: err.message}; }
 }
 

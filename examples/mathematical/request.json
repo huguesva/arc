@@ -1,0 +1,18 @@
+{
+  "id": "check-self-discrepancy",
+  "kind": "proof-check",
+  "source_commit": "0000000000000000000000000000000000000000",
+  "script": "examples/mathematical/lean/prepare.sh",
+  "verification": true,
+  "gpus": 0,
+  "cpus": 2,
+  "mem_gb": 4,
+  "minutes": 10,
+  "seed": 0,
+  "hypothesis": "The squared discrepancy of an integer with itself is zero.",
+  "baseline": "The exact selfDiscrepancy target in the pinned policy.",
+  "evaluation": "Build, check against the pinned type and reject all nonstandard axiom dependencies.",
+  "data_provenance": "No data; Lean 4.24.0, committed toolchain and empty Lake dependency manifest.",
+  "config_description": "Deterministic algebraic sanity check; seed is unused. No GW optimality assertion.",
+  "expected_outputs": ["verification.json", "verification.log"]
+}

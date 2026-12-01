@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {git, gitStatus} from './git.mjs';
+import {freezeVerification} from './verification.mjs';
 import {FORBIDDEN} from './request.mjs';
 import {readJson, writeAtomic, writeJson, sha256, shellQuote, isoNow} from './fsutil.mjs';
 
@@ -26,7 +27,7 @@ export function evaluatorStatus(repo, evaluator, commit) {
 
 const dq = s => `"${String(s).replace(/(["\\`])/g, '\\$1')}"`; // double-quoted: $VARS expand at run time
 
-export function runScript({campaign, request, out, forbidden}) {
+export function runScript({campaign, request, out, forbidden, verification = null}) {
   const {config} = campaign;
   const env = Object.entries(config.job_env ?? {}).map(([k, v]) => `export ${k}=${dq(v)}`);
   const blocked = [...new Set([...FORBIDDEN, ...forbidden])].map(shellQuote).join(' ');
@@ -73,6 +74,7 @@ if [ ! -d "$ARC_SOURCE" ]; then
 fi
 cd "$ARC_SOURCE"
 bash ${shellQuote(request.script)}
+${verification ? `printf '%s  %s\\n' ${shellQuote(verification.checker_sha256)} ${shellQuote(path.join(out, 'verify.mjs'))} ${shellQuote(verification.plan_sha256)} ${shellQuote(path.join(out, 'verification-plan.json'))} | sha256sum --check --status\n${shellQuote(process.execPath)} ${shellQuote(path.join(out, 'verify.mjs'))} ${shellQuote(path.join(out, 'verification-plan.json'))} ${shellQuote(out)}` : ''}
 `;
 }
 
@@ -93,12 +95,15 @@ export function freeze({campaign, record, route, forbidden = [], siteFile = null
   let ignored = '';
   if (fs.existsSync(paths.worktree)) ignored = gitStatus(paths.worktree, ['status', '--porcelain', '--untracked-files=all']).stdout;
 
+  const archiveHash = sha256(fs.readFileSync(tar));
+  const verification = freezeVerification(campaign, request, out, archiveHash);
   writeJson(path.join(out, 'request.json'), request);
-  writeAtomic(path.join(out, 'run.sh'), runScript({campaign, request, out, forbidden}), 0o700);
+  writeAtomic(path.join(out, 'run.sh'), runScript({campaign, request, out, forbidden, verification}), 0o700);
   const provenance = {
     campaign: config.id, request_id: request.id, request_sha256: record.sha256, request,
     source_commit: request.source_commit,
-    archive_sha256: sha256(fs.readFileSync(tar)),
+    archive_sha256: archiveHash,
+    ...(verification ? {verification} : {}),
     script_sha256: sha256(script),
     evaluator: evaluatorStatus(config.repo, config.evaluator, request.source_commit),
     ignored_worktree_changes: ignored.split('\n').filter(Boolean),

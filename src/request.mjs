@@ -8,6 +8,7 @@ const relPath = v => typeof v === 'string' && v.length > 0 && !path.isAbsolute(v
 const intAtLeast = n => v => Number.isInteger(v) && v >= n;
 
 export const FIELDS = {
+  verification: {required: false, check: v => typeof v === 'boolean', doc: 'true to run the coordinator-pinned Lean checker after the script; list verification.json and verification.log in expected_outputs'},
   id: {required: true, check: v => REQUEST_ID_RE.test(v ?? ''), doc: 'unique id, `[a-z][a-z0-9-]*`, equal to the file name; never reused'},
   kind: {required: true, check: nonEmpty, doc: 'e.g. training, evaluation, diagnostic, smoke'},
   source_commit: {required: true, check: v => /^[0-9a-f]{40}$/.test(v ?? ''), doc: 'full 40-character commit; only committed code runs'},
@@ -39,6 +40,7 @@ export function validateRequest(r, {fileId} = {}) {
     if (r[k] === undefined) { if (f.required) errors.push(`missing ${k}`); continue; }
     if (!f.check(r[k])) errors.push(`invalid ${k}: ${f.doc}`);
   }
+  if (r.verification && (!Array.isArray(r.expected_outputs) || !['verification.json', 'verification.log'].every(p => r.expected_outputs.includes(p)))) errors.push('verification requires verification.json and verification.log outputs');
   if (fileId !== undefined && r.id !== fileId) errors.push(`id "${r.id}" must equal the file name "${fileId}.json"`);
   if (Array.isArray(r.after) && r.after.includes(r.id)) errors.push('a request cannot depend on itself');
   return errors;

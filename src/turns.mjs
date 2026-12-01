@@ -129,6 +129,7 @@ export function digest(c, role, {status, records, claims, rs, runIds = []}) {
   if (role === 'worker') {
     if (claims.length) out.push('## Claim review state', ...claims.map(cl => `- ${cl.id} [${cl.state}]` +
       (cl.audit ? ` audit: ${cl.audit.verdict}${cl.audit.detail ? ` (${cl.audit.detail})` : ''}` : '') +
+      (cl.verification ? ` verification: ${cl.verification.status}${cl.verification.error ? ` (${cl.verification.error})` : ''}` : '') +
       (cl.issues?.length ? ` issues: ${cl.issues.join('; ')}` : '') +
       (cl.review ? ` human: ${cl.review.verdict}${cl.review.note ? ` (${cl.review.note})` : ''}` : '')));
     out.push(`## findings.md (${lines} lines${lines > FINDINGS_SOFT_LINES ? `; over ${FINDINGS_SOFT_LINES}: consolidate it this turn` : ''})`, findings || '(empty)');
@@ -162,6 +163,7 @@ export function composePrompt(c, role, {site, status, records, claims, rs, runId
     `- GPU budget: ${config.gpu_cap} simultaneous GPUs (queued, held and running jobs all count)`,
     `- Deadline: ${config.deadline}`,
     `- Base commit: ${config.base_commit}`,
+    `- Verification policy: ${config.verification ? `${config.verification.policy} at ${config.verification.commit}` : 'none pinned; ordinary checks remain exploratory'}`,
     `- Evaluator: ${config.evaluator ? `pinned at ${config.evaluator.commit}, paths ${config.evaluator.paths.join(', ')}` : 'not pinned'}`,
     `- Previous turn reports: ${paths.turns}/${role}-NNNN.md`,
     ...(role === 'worker' ? [`- Check a request before writing it: ${process.execPath} ${ARC_BIN} check-request <file> --campaign ${paths.dir}`]

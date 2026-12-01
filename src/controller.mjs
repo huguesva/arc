@@ -9,6 +9,7 @@ import {freeze, studyRecord, ARC_VERSION} from './freeze.mjs';
 import {deadlineMs, loadCampaign, loadSite, resolveCampaignDir, configDir} from './campaign.mjs';
 import {loadTurns, turnsFile, harvest, launch, isDue, composePrompt, composeCheckinPrompt, workerFingerprint, runsToCheck} from './turns.mjs';
 import {claimStates} from './claims.mjs';
+import {verificationPlan} from './verification.mjs';
 import {snapshotKnowledge} from './knowledge.mjs';
 import {buildStatus} from './status.mjs';
 import {realSystemd} from './systemd.mjs';
@@ -94,7 +95,13 @@ function scan(ctx, records, byId, obs) {
       errors = [`not valid JSON: ${err.message}`];
     }
     if (!errors.length) {
-      try { errors = validateInRepo(request, c.config.repo, ctx.site.forbidden(request) ?? []); }
+      try {
+        errors = validateInRepo(request, c.config.repo, ctx.site.forbidden(request) ?? []);
+        if (!errors.length && request.verification) {
+          try { verificationPlan(c, request); }
+          catch (err) { if (err.code || err.signal || err.status !== undefined) throw err; errors.push(err.message); }
+        }
+      }
       catch (err) { ctx.log('scan_retry', {request: id, error: errText(err)}); continue; } // git timeout: try next tick
       if (!errors.length) { try { ctx.site.validate(request); } catch (err) { errors = [`cluster rules: ${err.message}`]; } }
       if (!errors.length && request.gpus > c.config.gpu_cap) errors = [`${request.gpus} GPUs can never fit the campaign budget of ${c.config.gpu_cap}`];

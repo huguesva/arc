@@ -2,6 +2,7 @@
 // Audits and reviews count only while the claim's text hash is unchanged.
 import {sha256, readText, readJsonl, readJson} from './fsutil.mjs';
 import path from 'node:path';
+import {formalEvidence} from './verification.mjs';
 import {loadKnowledge} from './knowledge.mjs';
 
 const CLAIM_HEADING = /^###\s+(C\d+)\s*(?:[—–:-]\s*)?(.*)$/;
@@ -48,6 +49,7 @@ export function claimStates(campaign) {
   const seen = new Set();
   return claims.map(c => {
     const duplicate = seen.has(c.id); seen.add(c.id);
+    const verification = c.revision ? formalEvidence(campaign,c) : null;
     const invalid = !!c.issues?.length;
     const audit = !invalid && audits[c.id]?.hash === c.hash ? audits[c.id] : null;
     const review = reviews[c.id];
@@ -58,7 +60,7 @@ export function claimStates(campaign) {
     else if (review) state = 'stale';
     else if (audit) state = 'audited';
     else state = 'new';
-    return {...c, duplicate, state, audit, review: review ?? null};
+    return {...c, ...(verification ? {verification} : {}), duplicate, state, audit, review: review ?? null};
   });
 }
 
