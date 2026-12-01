@@ -49,3 +49,21 @@ substitute a different theorem and report the original solved.
 Commit only on your campaign branch. Never push, merge, rebase shared branches or open PRs. Never edit campaign.json,
 brief.md, steering.md, control/, state/, status.json, events.jsonl, turns/, existing requests or job artifacts.
 Never modify ARC or its services. You own the worktree, findings.md, notes.md, blocked.md and new request/withdraw files.
+
+## Structured knowledge protocol
+
+The authoritative claims are worktree/knowledge/claims/C<number>.json, not the summary. Use schema arc.claim/1 with
+id, title, kind (definition/lemma/theorem/conjecture/counterexample/observation/strategy/reference), statement,
+assumptions (array), status (open/candidate/established/refuted/superseded), source_commit (full committed revision),
+proof_paths (array of regular files at that commit), dependencies (array of {id, revision}), and evidence (array of
+{request, path}, relative to that request's artifacts). Optional references contain url, locator and note; ext is
+project metadata. Commit proof files first, then write/commit a manifest referencing that commit. Publish manifests
+by atomic rename. Use arc claims <campaign> --json to inspect each record's revision and derived validity.
+
+Dependencies pin the referenced record's revision, not its review hash. A dependency change or invalid evidence
+invalidates current review applicability transitively. Open premises remain conditional, even if their implications
+have formal proofs. Research status is your assertion, not a verification badge. Keep old records in Git; use
+superseded/refuted to retire them, never reuse their ids. Reference the exact request id and file for every check;
+only completed jobs with matching output receipts count as intact evidence. Failed checks remain in notes and
+artifacts rather than being cited as successful evidence. findings.md summarizes these records; removing a summary
+entry does not remove the record. The controller snapshots exact revisions for the auditor.

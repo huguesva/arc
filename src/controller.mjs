@@ -7,8 +7,9 @@ import {REQUEST_ID_RE, validateRequest, validateInRepo} from './request.mjs';
 import {TERMINAL, ENGINE_FLAGS, realSlurm} from './slurm.mjs';
 import {freeze, studyRecord, ARC_VERSION} from './freeze.mjs';
 import {deadlineMs, loadCampaign, loadSite, resolveCampaignDir, configDir} from './campaign.mjs';
-import {loadTurns, turnsFile, harvest, launch, isDue, composePrompt, composeCheckinPrompt, workerFingerprint, claimHashes, runsToCheck} from './turns.mjs';
+import {loadTurns, turnsFile, harvest, launch, isDue, composePrompt, composeCheckinPrompt, workerFingerprint, runsToCheck} from './turns.mjs';
 import {claimStates} from './claims.mjs';
+import {snapshotKnowledge} from './knowledge.mjs';
 import {buildStatus} from './status.mjs';
 import {realSystemd} from './systemd.mjs';
 
@@ -364,6 +365,7 @@ export function tick(ctx) {
   // Turns: harvest finished ones, then launch any that are due.
   for (const role of ['worker', 'auditor']) harvest(c, role, {turns, now, systemd: ctx.systemd, log: ctx.log});
   const claims = claimStates(c);
+  snapshotKnowledge(c, claims);
   const dl = deadlineMs(c.config);
   const closed = dl !== null && now >= dl;
   const activeJobs = records.some(isLive);
@@ -393,7 +395,7 @@ export function tick(ctx) {
     const a = isDue({rs: aud, now, every: {changed: c.config.auditor.every_min ?? 60}, changed: unaudited || runIds.length > 0, activeJobs, closed: true, paused: flags.pauseAuditor});
     aud.next_due_at = a.next_due_at;
     if (a.due) launch(c, 'auditor', {turns, now, site: ctx.site, systemd: ctx.systemd, fingerprint: null, log: ctx.log, persist,
-      claimHashes: claimHashes(readText(c.paths.findings, '')), runIds,
+      claimHashes: Object.fromEntries(claims.filter(cl => !cl.duplicate).map(cl => [cl.id, cl.hash])), runIds,
       prompt: composePrompt(c, 'auditor', {site: ctx.site, status, records, claims, rs: aud, runIds})});
   }
   writeJson(turnsFile(c), turns);
