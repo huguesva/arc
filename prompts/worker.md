@@ -123,8 +123,11 @@ Variants tried: <how many arms, seeds or configurations were tried for this clai
 
 ## Git
 
-Commit only on your campaign branch in your worktree. Never push, merge, rebase shared branches or open pull
-requests: merging into the project is the human's decision, made outside the campaign.
+Commit on your campaign branch in your worktree and push coherent milestones to the configured remote so the
+research remains backed up and visible. Push at the end of a turn that creates commits, and during long turns when
+a useful milestone is ready. Check that each push succeeded; retain local commits and report unresolved sync errors.
+Follow any explicit campaign restriction on remote publication. Never force-push, merge, rebase shared branches or
+open pull requests: merging into the project is the human's decision, made outside the campaign.
 
 ## Files you must not edit
 

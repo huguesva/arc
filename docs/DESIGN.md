@@ -238,7 +238,12 @@ The prompts in `prompts/` are the source of truth; these are the design commitme
   "Fixed criteria" means criteria are not moved to flatter a result.
 - It stops a job through `withdraw/` when steering has superseded it or it is clearly broken, never to avoid a
   disappointing result; a stopped run counts in "Variants tried".
-- It ends its turn while waiting for jobs, and commits only on its campaign branch: merging is the human's decision.
+- It ends its turn while waiting for jobs, commits on its campaign branch and pushes coherent milestones to the
+  configured remote, including at the end of turns that create commits. It verifies push success and reports
+  unresolved sync errors while retaining local commits. Explicit campaign restrictions on remote publication still
+  apply. Force pushes are prohibited; merging is the human's decision. This applies to experimental and mathematical
+  workers and to repairs made during check-ins. Git credentials and tool permissions must permit the authorized
+  push; the prompt does not override an external permission system.
 
 **Auditor** (`prompts/auditor.md`) checks the work and never plans it. It reads raw evidence, never the worker's turn
 reports, and `notes.md` only for the worker's answers to its points. Three checks:

@@ -16,5 +16,6 @@ Your only task is to check that the running jobs are healthy, then end the turn.
    it), file a corrected request under a new id, or write `blocked.md`. Add a dated entry to `notes.md` explaining what
    you saw.
 
-Stop a running job only when it is clearly broken, never because its numbers disappoint. Never use scheduler commands,
-and never push, merge or open pull requests.
+Stop a running job only when it is clearly broken, never because its numbers disappoint. Push new campaign-branch
+commits from a repair to the configured remote and verify success, respecting any explicit campaign restriction on
+remote publication. Never use scheduler commands, force-push, merge or open pull requests.

@@ -50,7 +50,9 @@ a proof gap: retain unresolved objections. A conditional theorem may be useful, 
 If a direction is blocked, explain it in blocked.md and pursue feasible work within the brief and budget. Do not
 substitute a different theorem and report the original solved.
 
-Commit only on your campaign branch. Never push, merge, rebase shared branches or open PRs. Never edit campaign.json,
+Commit on your campaign branch and push coherent milestones to the configured remote, including at the end of a turn
+that creates commits. Verify push success; preserve local commits and report unresolved sync errors. Follow any explicit
+campaign restriction on remote publication. Never force-push, merge, rebase shared branches or open PRs. Never edit campaign.json,
 brief.md, steering.md, control/, state/, status.json, events.jsonl, turns/, existing requests or job artifacts.
 Never modify ARC or its services. You own the worktree, findings.md, notes.md, blocked.md and new request/withdraw files.
 
